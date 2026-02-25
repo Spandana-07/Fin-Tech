@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String            @unique
+  name             String?
+  password         String?
+  image            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  financialProfile FinancialProfile?
+  transactions     Transaction[]
+  subscriptions    Subscription[]
+  allocation       Allocation?
+  projections      Projection[]
+  chatMessages     ChatMessage[]
+
+  @@index([email])
+}
+
+model FinancialProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  income              Float    @default(0)
+  expenses            Float    @default(0)
+  savings             Float    @default(0)
+  netWorth            Float    @default(0)
+  totalDebt           Float    @default(0)
+  emergencyFund       Float    @default(0)
+  savingsGoal         Float    @default(1500)
+  riskTolerance       String   @default("moderate") // low, moderate, high
+  riskScore           Float    @default(0)
+  netWorthHistory     Float[]  @default([])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  amount      Float
+  category    String
+  type        String   // income, expense
+  recurring   Boolean  @default(false)
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Subscription {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  amount      Float
+  category    String
+  active      Boolean   @default(true)
+  lastUsed    DateTime?
+  billingDate DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Allocation {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  growth      Float    @default(45)
+  stable      Float    @default(25)
+  safety      Float    @default(20)
+  liquid      Float    @default(10)
+  updatedAt   DateTime @updatedAt
+}
+
+model Projection {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contribution    Float    @default(500)
+  returnRate      Float    @default(8)
+  years           Int      @default(10)
+  projectedValue  Float    @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   // user, assistant
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
